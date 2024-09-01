@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Data Viewer</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/luxon@2.0.2/build/global/luxon.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@1.0.0/dist/chartjs-plugin-zoom.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist@2.15.0/plotly.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9fafb;
+        }
+        .navbar {
+            background-color: #3b82f6;
+        }
+        .navbar-brand, .navbar-nav .nav-link {
+            color: #fff;
+        }
+        .form-container {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .button {
+            background-color: #3b82f6;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .button:hover {
+            background-color: #2563eb;
+        }
+        .chart-container {
+            max-width: 1000px;
+            margin: 40px auto;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-light">
+        <a class="navbar-brand" href="#">Stock Data Viewer</a>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mx-auto">
+        <h1 class="text-3xl text-center font-bold mt-8 mb-4">Fetch Stock Data</h1>
+        
+        <!-- Data Fetch Form -->
+        <div class="form-container">
+            <form id="data-form" class="flex flex-col">
+                <label for="stock" class="mb-2 font-medium text-gray-700">Select Stock:</label>
+                <select name="stock" id="stock" class="mb-4 p-2 border border-gray-300 rounded-lg">
+                    <!-- Add more stock options as needed -->
+                    <option value="NSE:SBIN-EQ">NSE:SBIN-EQ</option>
+                    <option value="NSE:TATAMOTORS-EQ">NSE:TATAMOTORS-EQ</option>
+                    <option value="NSE:ONGC-EQ">NSE:ONGC-EQ</option>
+                    <option value="NSE:INFY-EQ">NSE:INFY-EQ</option>
+                    <option value="NSE:ASIANPAINT-EQ">NSE:ASIANPAINT-EQ</option>
+                    <option value="NSE:LT-EQ">NSE:LT-EQ</option>
+                    <option value="NSE:INDUSINDBK-EQ">NSE:INDUSINDBK-EQ</option>
+                    <option value="NSE:MARUTI-EQ">NSE:MARUTI-EQ</option>
+                    <option value="NSE:VEDL-EQ">NSE:VEDL-EQ</option>
+                    <option value="NSE:HDFC-EQ">NSE:HDFC-EQ</option>
+                    <option value="NSE:ICICIBANK-EQ">NSE:ICICIBANK-EQ</option>
+                    <option value="NSE:ULTRACEMCO-EQ">NSE:ULTRACEMCO-EQ</option>
+                    <option value="NSE:HINDALCO-EQ">NSE:HINDALCO-EQ</option>
+                    <option value="NSE:HDFCBANK-EQ">NSE:HDFCBANK-EQ</option>
+                    <option value="NSE:TCS-EQ">NSE:TCS-EQ</option>
+                    <option value="NSE:ITC-EQ">NSE:ITC-EQ</option>
+                    <option value="NSE:BAJFINANCE-EQ">NSE:BAJFINANCE-EQ</option>
+                    <option value="NSE:HEROMOTOCO-EQ">NSE:HEROMOTOCO-EQ</option>
+                    <option value="NSE:HINDPETRO-EQ">NSE:HINDPETRO-EQ</option>
+                    <option value="NSE:TATASTEEL-EQ">NSE:TATASTEEL-EQ</option>
+                    <option value="NSE:M&M-EQ">NSE:M&M-EQ</option>
+                    <option value="NSE:HCLTECH-EQ">NSE:HCLTECH-EQ</option>
+                    <option value="NSE:BHARTIARTL-EQ">NSE:BHARTIARTL-EQ</option>
+                    <option value="NSE:POWERGRID-EQ">NSE:POWERGRID-EQ</option>
+                    <option value="NSE:COALINDIA-EQ">NSE:COALINDIA-EQ</option>
+                    <option value="NSE:NTPC-EQ">NSE:NTPC-EQ</option>
+                </select>
+                
+                <label for="start_date" class="mb-2 font-medium text-gray-700">Start Date:</label>
+                <input type="date" name="start_date" id="start_date" class="mb-4 p-2 border border-gray-300 rounded-lg" value="2024-08-12" required>
+                
+                <label for="end_date" class="mb-2 font-medium text-gray-700">End Date:</label>
+                <input type="date" name="end_date" id="end_date" class="mb-4 p-2 border border-gray-300 rounded-lg" value="2024-08-30" required>
+                
+                <label for="resolution" class="mb-2 font-medium text-gray-700">Resolution:</label>
+                <select name="resolution" id="resolution" class="mb-4 p-2 border border-gray-300 rounded-lg">
+                    <option value="1">1 Minute</option>
+                    <option value="5">5 Minutes</option>
+                    <option value="15">15 Minutes</option>
+                    <option value="30">30 Minutes</option>
+                    <option value="60">1 Hour</option>
+                    <option value="D">1 Day</option>
+                    <option value="W">1 Week</option>
+                </select>
+
+                <label for="chart_type" class="mb-2 font-medium text-gray-700">Select Chart Type:</label>
+                <select name="chart_type" id="chart_type" class="mb-4 p-2 border border-gray-300 rounded-lg">
+                    <option value="line">Line Chart</option>
+                    <option value="bar">Bar Chart</option>
+                    <option value="pie">Pie Chart</option>
+                    <option value="candlestick">Candlestick Chart</option>
+                    <option value="heatmap">Heatmap</option>
+                    <option value="scatter3d">3D Scatter Plot</option>
+                    <option value="bubble">Bubble Chart</option>
+                    <option value="histogram">Histogram</option>
+                    <option value="box">Box Plot</option>
+                </select>
+
+                <button type="submit" class="button">Fetch Data</button>
+            </form>
+        </div>
+
+        <!-- Chart Container -->
+        <div class="chart-container">
+            <h2 class="text-2xl font-bold mb-4">Chart for <span id="selected_stock">NSE:SBIN-EQ</span></h2>
+            <div id="chart" class="w-full max-w-screen-lg mx-auto"></div>
+        </div>
+    </div>
+
+    <!-- JavaScript to Render Charts -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.querySelector('form');
+            
+            form.addEventListener('submit', async function(event) {
+                event.preventDefault();  // Prevent default form submission
+    
+                const formData = new FormData(form);
+    
+                try {
+                    const response = await fetch('/fetch_data', {
+                        method: 'POST',
+                        body: formData
+                    });
+    
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+    
+                    const result = await response.json();
+                    const chartType = formData.get('chart_type');
+    
+                    // Simulate the selected stock
+                    const selectedStock = formData.get('stock');
+                    document.getElementById('selected_stock').innerText = `Chart for ${selectedStock}`;
+    
+                    // Render the chart based on the selected type
+                    renderChart(result, chartType);
+                } catch (error) {
+                    console.error('Error fetching data:', error);
+                    alert('Failed to fetch data. Check console for details.');
+                }
+            });
+    
+            function renderChart(chartData, chartType) {
+                const chartDiv = document.getElementById('chart');
+                chartDiv.innerHTML = '';  // Clear existing chart
+    
+                const x = chartData.map(record => new Date(record.time));
+                const y = chartData.map(record => record.close);
+                const open = chartData.map(record => record.open);
+                const high = chartData.map(record => record.high);
+                const low = chartData.map(record => record.low);
+                const volume = chartData.map(record => record.volume || 0); // Use 0 if volume is undefined
+    
+                if (chartType === 'line' || chartType === 'bar' || chartType === 'pie') {
+                    const ctx = document.createElement('canvas');
+                    chartDiv.appendChild(ctx);
+    
+                    const config = {
+                        type: chartType,
+                        data: {
+                            labels: x.map(date => date.toLocaleDateString()),
+                            datasets: [{
+                                label: 'Stock Data',
+                                data: y.map((value, index) => ({
+                                    x: x[index],
+                                    y: value
+                                })),
+                                borderColor: '#3e95cd',
+                                backgroundColor: chartType === 'pie' ? 'rgba(54, 162, 235, 0.2)' : 'rgba(54, 162, 235, 0.2)',
+                                fill: chartType !== 'pie'
+                            }]
+                        },
+                        options: {
+                            plugins: {
+                                zoom: {
+                                    zoom: {
+                                        wheel: {
+                                            enabled: true
+                                        },
+                                        pinch: {
+                                            enabled: true
+                                        },
+                                        drag: {
+                                            enabled: true
+                                        }
+                                    },
+                                    pan: {
+                                        enabled: true,
+                                        mode: 'xy'
+                                    }
+                                }
+                            }
+                        }
+                    };
+                    new Chart(ctx, config);
+                } else if (chartType === 'candlestick') {
+                    const data = {
+                        x: x,
+                        close: y,
+                        high: high,
+                        low: low,
+                        open: open,
+                        type: 'candlestick'
+                    };
+    
+                    const layout = {
+                        title: 'Candlestick Chart'
+                    };
+    
+                    Plotly.newPlot(chartDiv, [data], layout);
+                } else if (chartType === 'heatmap') {
+                    const data = [{
+                        z: [y],
+                        x: x,
+                        y: x,
+                        type: 'heatmap'
+                    }];
+    
+                    const layout = {
+                        title: 'Heatmap'
+                    };
+    
+                    Plotly.newPlot(chartDiv, data, layout);
+                } else if (chartType === 'scatter3d') {
+                    const data = [{
+                        x: x,
+                        y: y,
+                        z: open,
+                        mode: 'markers',
+                        type: 'scatter3d'
+                    }];
+    
+                    const layout = {
+                        title: '3D Scatter Plot'
+                    };
+    
+                    Plotly.newPlot(chartDiv, data, layout);
+                } else if (chartType === 'bubble') {
+                    const sizes = y.map((value, index) => (high[index] - low[index]) * 10);
+    
+                    const data = [{
+                        x: x,
+                        y: y,
+                        mode: 'markers',
+                        marker: {
+                            size: sizes,
+                            color: sizes,
+                            colorscale: 'Viridis',
+                            showscale: true
+                        },
+                        type: 'scatter'
+                    }];
+    
+                    const layout = {
+                        title: 'Bubble Chart'
+                    };
+    
+                    Plotly.newPlot(chartDiv, data, layout);
+                } else if (chartType === 'histogram') {
+                    const trace = {
+                        x: y,
+                        type: 'histogram'
+                    };
+    
+                    const layout = {
+                        title: 'Histogram'
+                    };
+    
+                    Plotly.newPlot(chartDiv, [trace], layout);
+                } else if (chartType === 'box') {
+                    const trace = {
+                        y: y,
+                        type: 'box'
+                    };
+    
+                    const layout = {
+                        title: 'Box Plot'
+                    };
+    
+                    Plotly.newPlot(chartDiv, [trace], layout);
+                } else {
+                    console.error(`Chart type ${chartType} is not implemented.`);
+                }
+            }
+        });
+    </script>
+    
+</body>
+</html>
