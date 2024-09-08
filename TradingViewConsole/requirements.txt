@@ -1,0 +1,5 @@
+requests
+pyotp
+pandas
+lightweight-charts
+fyers-apiv3
