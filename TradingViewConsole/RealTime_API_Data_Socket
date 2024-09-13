@@ -1,0 +1,230 @@
+import asyncio
+import pandas as pd
+from datetime import datetime
+from lightweight_charts import Chart
+from fyers_apiv3.FyersWebsocket import data_ws
+import keyboard  # For listening to keyboard events
+
+# Load access token from file
+with open('access.txt', 'r') as a:
+    access_token = a.read().strip()
+
+# Define client ID and symbol
+client_id = 'Q8FQ0ZSO8Z-100'
+symbol_name = "MCX:GOLD24DECFUT"
+
+# Create a DataFrame to store OHLC data
+ohlc_data = pd.DataFrame(columns=['time', 'open', 'high', 'low', 'close'])
+
+# Create a Chart instance
+chart = Chart()
+
+def calculate_sma(df, period: int = 50):
+    """
+    Function to calculate the Simple Moving Average (SMA).
+    """
+    if df.empty or len(df) < period:
+        return pd.DataFrame()
+    
+    sma = df['close'].rolling(window=period).mean()
+    return pd.DataFrame({
+        'time': df['time'],
+        f'SMA {period}': sma
+    }).dropna()
+
+def setup_chart():
+    """
+    Function to set up the initial chart with enhanced styling.
+    """
+    chart.layout(
+        background_color='#2e2e2e',  # Dark background color
+        text_color='#e1e1e1',        # Light text color
+        font_size=14,
+        font_family='Arial'
+    )
+
+    # Set candlestick chart style
+    chart.candle_style(
+        up_color='#4fff4f',         # Green for bullish candles
+        down_color='#ff4f4f',       # Red for bearish candles
+        border_up_color='#4fff4f',  # Green border for bullish candles
+        border_down_color='#ff4f4f',# Red border for bearish candles
+        wick_up_color='#4fff4f',    # Green wick for bullish candles
+        wick_down_color='#ff4f4f'   # Red wick for bearish candles
+    )
+
+    # Volume bars style (can be hidden if not needed)
+    chart.volume_config(
+        up_color='#4fff4f',
+        down_color='#ff4f4f'
+    )
+    
+    # Set watermark with updated opacity and position
+    chart.watermark(
+        text=symbol_name,
+        color='rgba(255, 255, 255, 0.5)',  # Semi-transparent white
+        font_size=20
+    )
+    
+    # Crosshair settings
+    chart.crosshair(
+        mode='normal',
+        vert_color='#e1e1e1',
+        vert_style='dotted',
+        horz_color='#e1e1e1',
+        horz_style='dotted'
+    )
+    
+    # Legend configuration
+    chart.legend(
+        visible=True,
+        font_size=12,
+        color='#e1e1e1'
+    )
+
+def update_chart():
+    """
+    Function to update the chart with new data and indicators.
+    """
+    if not ohlc_data.empty:
+        print("Updating chart with data:")
+        print(ohlc_data.tail())  # Print the last few rows of data for debugging
+
+        # Update candlestick series
+        chart.set(ohlc_data)
+        
+        # Update the SMA line if needed
+        sma_data = calculate_sma(ohlc_data, period=50)
+        if not sma_data.empty:
+            line = chart.create_line('SMA 50', color='#ffeb3b', line_width=2)
+            line.set(sma_data)
+
+        # Redraw the chart
+        chart.show(block=False)  # Use block=False to avoid blocking the main thread
+
+def onmessage(message):
+    """
+    Callback function to handle incoming messages from the WebSocket.
+    """
+    global ohlc_data
+    print("Response:", message)
+    
+    # Process message for depth update
+    if message.get('type') == 'dp':
+        timestamp = datetime.now().isoformat()
+        bid_prices = [message.get(f'bid_price{i}', None) for i in range(1, 6)]
+        ask_prices = [message.get(f'ask_price{i}', None) for i in range(1, 6)]
+
+        # Calculate average bid and ask prices
+        bid_price = sum(bid_prices) / len(bid_prices) if bid_prices else None
+        ask_price = sum(ask_prices) / len(ask_prices) if ask_prices else None
+
+        # Update latest data
+        latest_data = {
+            'time': timestamp,
+            'open': bid_price,
+            'high': max(bid_price, ask_price) if bid_price and ask_price else None,
+            'low': min(bid_price, ask_price) if bid_price and ask_price else None,
+            'close': ask_price
+        }
+
+        # Create a new DataFrame with the latest OHLC data
+        new_data = pd.DataFrame([latest_data])
+
+        # Ensure that the new data is valid and does not contain NaN
+        new_data = new_data.dropna()
+        if not new_data.empty:
+            ohlc_data = pd.concat([ohlc_data, new_data], ignore_index=True).dropna()
+
+            # Update the chart with new data
+            update_chart()
+
+        # Print for debugging
+        print(f"Timestamp: {timestamp}, Open: {bid_price}, High: {latest_data['high']}, Low: {latest_data['low']}, Close: {ask_price}")
+
+def onerror(message):
+    """
+    Callback function to handle WebSocket errors.
+    """
+    print("Error:", message)
+
+def onclose(message):
+    """
+    Callback function to handle WebSocket connection close events.
+    """
+    print("Connection closed:", message)
+
+def onopen():
+    """
+    Callback function to subscribe to data type and symbols upon WebSocket connection.
+    """
+    # Specify the data type and symbols to subscribe to
+    data_type = "DepthUpdate"
+    symbols = [symbol_name]
+    fyers.subscribe(symbols=symbols, data_type=data_type)
+    
+    # Keep the socket running to receive real-time data
+    fyers.keep_running()
+
+def on_search(chart, searched_string):
+    """
+    Callback function for search event.
+    """
+    global symbol_name
+    symbol_name = searched_string
+    setup_chart()  # Update the watermark with the new symbol
+    update_chart()  # Update chart to reflect changes
+
+def on_timeframe_selection(chart):
+    """
+    Callback function for timeframe selection.
+    """
+    timeframe = chart.topbar['timeframe'].value
+    print(f"Timeframe selected: {timeframe}")
+    # Add logic to update chart based on selected timeframe if applicable
+
+def on_horizontal_line_move(chart, line):
+    """
+    Callback function for horizontal line move event.
+    """
+    print(f'Horizontal line moved to: {line.price}')
+
+def on_marker_click(chart, marker):
+    """
+    Callback function for marker click event.
+    """
+    print(f'Marker clicked: {marker}')
+
+async def main():
+    global fyers  # Declare as global to use in async context
+
+    # Create a FyersDataSocket instance with the provided parameters
+    fyers = data_ws.FyersDataSocket(
+        access_token=access_token,       # Access token in the format "appid:accesstoken"
+        log_path="",                     # Path to save logs. Leave empty to auto-create logs in the current directory.
+        litemode=False,                  # Lite mode disabled. Set to True if you want a lite response.
+        write_to_file=False,             # Save response in a log file instead of printing it.
+        reconnect=True,                  # Enable auto-reconnection to WebSocket on disconnection.
+        on_connect=onopen,               # Callback function to subscribe to data upon connection.
+        on_close=onclose,                # Callback function to handle WebSocket connection close events.
+        on_error=onerror,                # Callback function to handle WebSocket errors.
+        on_message=onmessage             # Callback function to handle incoming messages from the WebSocket.
+    )
+
+    # Set up the chart
+    setup_chart()
+
+    # Connect to the WebSocket
+    fyers.connect()
+
+    # Example of adding interactive elements
+    chart.events.search += on_search
+    chart.topbar.switcher('timeframe', ('1min', '5min', '30min'), default='5min', func=on_timeframe_selection)
+    chart.horizontal_line(200, func=on_horizontal_line_move)
+
+# Run the main coroutine
+if __name__ == '__main__':
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        print("Terminating...")
