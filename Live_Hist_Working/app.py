@@ -85,9 +85,9 @@ def index():
         return render_template('index.html', user=session['user'])  # Pass user to the template
     return redirect(url_for('login'))
 
-@app.route('/logout')
+@app.route('/logout', methods=['POST'])
 def logout():
-    session.pop('user', None)  # Remove user from session
+    session.clear() # Remove user from session
     flash('You have been logged out.', 'info')  # Flash message for logout
     return redirect(url_for('login'))  # Redirect to login page
 

@@ -4,103 +4,207 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Order Data</title>
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@3.6.0/dist/lightweight-charts.standalone.production.js"></script>
+    <script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+    <link rel="stylesheet" href="static/style.css">
+    <style>
+        .dark-mode {
+            background-color: #121212;
+            color: #ffffff;
+        }
+
+        .dark-mode .content {
+            background-color: #121212;
+            color: #ffffff;
+        }
+
+        .dark-mode table {
+            background-color: #1e1e1e;
+            color: #ffffff;
+        }
+
+        .dark-mode th {
+            background-color: #333;
+        }
+
+        .dark-mode td {
+            background-color: #222;
+        }
+    </style>
 </head>
 <body>
-    <div class="container mt-5">
-        <h1 class="text-center">Order Data</h1>
+    <!-- Sidebar Navigation -->
+    <div class="sidebar">
+        <h3>RAM YADAV</h3>
+        <ul>
+            <li><a href="/index"><i class="fas fa-chart-line"></i>&nbsp;Live Data</a></li>
+            <li><a href="/historicalData"><i class="fas fa-clock"></i>&nbsp;Historical Data</a></li>
+            <li><a href="/orderStatus"><i class="fas fa-th-large"></i>&nbsp;Manage Orders</a></li>
+            <li><a href="#"><i class="fas fa-cogs"></i>&nbsp;Components</a></li>
+            <li><a href="#"><i class="fas fa-chart-bar"></i>&nbsp;Dashboards</a></li>
+            <li><a href="#"><i class="fas fa-file-alt"></i>&nbsp;Index</a></li>
+            <li><a href="#"><i class="fas fa-user-cog"></i>&nbsp;Admin</a></li>
+            <form action="{{ url_for('logout') }}" method="POST" style="display:inline;">
+                <button type="submit" class="btn btn-danger">Logout</button>
+            </form>            
+        </ul>  
+        <div class="resize-handle"></div>
+    </div>
 
-        <!-- Flash Messages -->
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <div class="mb-4">
-                    {% for category, message in messages %}
-                        <div class="alert alert-{{ category }}">{{ message }}</div>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        {% endwith %}
+    <!-- Dark/Light Mode Toggle Button -->
+    <button id="toggleMode" class="btn btn-light" aria-label="Toggle dark/light mode">
+        <i class="bi bi-sun" id="mode-icon"></i>
+    </button>
 
-        <h2>Active Order Book (Total Orders: {{ order_df.shape[0] }})</h2>
-        <div class="table-responsive">
-            <table class="table table-bordered">
-                <thead>
-                    <tr>
-                        <th>Order ID</th>
-                        <th>Symbol</th>
-                        <th>Price</th>
-                        <th>Qty</th>
-                        <th>Side</th>
-                        <th>Order Time</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for index, row in order_df.iterrows() %}
-                    <tr>
-                        <td>{{ row.id }}</td>
-                        <td>{{ row.symbol }}</td>
-                        <td>{{ row.price }}</td>
-                        <td>{{ row.qty }}</td>
-                        <td>{{ 'Buy' if row.side == 1 else 'Sell' }}</td>
-                        <td>{{ row.order_time }}</td>
-                        <td>
-                            <!-- Form to modify the order -->
-                            <form action="{{ url_for('modify_order') }}" method="POST" style="display:inline;">
-                                <input type="hidden" name="orderId" value="{{ row.id }}">
-                                <input type="number" name="limitPrice" placeholder="New Price" required>
-                                <input type="number" name="qty" placeholder="New Qty" required>
-                                <input type="hidden" name="type" value="1">  <!-- Adjust as needed -->
-                                <button type="submit" class="btn btn-warning btn-sm">Modify Order</button>
-                            </form>
-                            <!-- Form to cancel the order -->
-                            <form action="{{ url_for('cancel_order') }}" method="POST" style="display:inline;">
-                                <input type="hidden" name="orderId" value="{{ row.id }}">
-                                <input type="hidden" name="symbol" value="{{ row.symbol }}">
-                                <input type="hidden" name="price" value="{{ row.price }}">
-                                <input type="hidden" name="qty" value="{{ row.qty }}">
-                                <button type="submit" class="btn btn-danger btn-sm">Cancel Order</button>
-                            </form>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+    <div class="content">
+        <div class="container mt-5">
+            <h1 class="text-center">Order Data</h1>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="mb-4">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <h2>Active Order Book (Total Orders: {{ order_df.shape[0] }})</h2>
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Symbol</th>
+                            <th>Price</th>
+                            <th>Qty</th>
+                            <th>Side</th>
+                            <th>Order Time</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for index, row in order_df.iterrows() %}
+                        <tr>
+                            <td>{{ row.id }}</td>
+                            <td>{{ row.symbol }}</td>
+                            <td>{{ row.price }}</td>
+                            <td>{{ row.qty }}</td>
+                            <td>{{ 'Buy' if row.side == 1 else 'Sell' }}</td>
+                            <td>{{ row.order_time }}</td>
+                            <td>
+                                <form action="{{ url_for('modify_order') }}" method="POST" style="display:inline;">
+                                    <input type="hidden" name="orderId" value="{{ row.id }}">
+                                    <input type="number" name="limitPrice" placeholder="New Price" required>
+                                    <input type="number" name="qty" placeholder="New Qty" required>
+                                    <input type="hidden" name="type" value="1">
+                                    <button type="submit" class="btn btn-warning btn-sm">Modify Order</button>
+                                </form>
+                                <form action="{{ url_for('cancel_order') }}" method="POST" style="display:inline;">
+                                    <input type="hidden" name="orderId" value="{{ row.id }}">
+                                    <input type="hidden" name="symbol" value="{{ row.symbol }}">
+                                    <input type="hidden" name="price" value="{{ row.price }}">
+                                    <input type="hidden" name="qty" value="{{ row.qty }}">
+                                    <button type="submit" class="btn btn-danger btn-sm">Cancel Order</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <h2>Canceled Orders (Total Canceled: {{ canceled_orders.shape[0] }})</h2>
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Symbol</th>
+                            <th>Price</th>
+                            <th>Qty</th>
+                            <th>Side</th>
+                            <th>Cancellation Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for index, row in canceled_orders.iterrows() %}
+                        <tr>
+                            <td>{{ row.id }}</td>
+                            <td>{{ row.symbol }}</td>
+                            <td>{{ row.price }}</td>
+                            <td>{{ row.qty }}</td>
+                            <td>{{ 'Buy' if row.side == 1 else 'Sell' }}</td>
+                            <td>{{ row.cancellation_time }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <a href="{{ url_for('index') }}" class="btn btn-secondary mt-3">Back to Home</a>
         </div>
 
-        <h2>Canceled Orders (Total Canceled: {{ canceled_orders.shape[0] }})</h2>
-        <div class="table-responsive">
-            <table class="table table-bordered">
-                <thead>
-                    <tr>
-                        <th>Order ID</th>
-                        <th>Symbol</th>
-                        <th>Price</th>
-                        <th>Qty</th>
-                        <th>Side</th>
-                        <th>Cancellation Time</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for index, row in canceled_orders.iterrows() %}
-                    <tr>
-                        <td>{{ row.id }}</td>
-                        <td>{{ row.symbol }}</td>
-                        <td>{{ row.price }}</td>
-                        <td>{{ row.qty }}</td>
-                        <td>{{ 'Buy' if row.side == 1 else 'Sell' }}</td>
-                        <td>{{ row.cancellation_time }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <a href="{{ url_for('index') }}" class="btn btn-secondary mt-3">Back to Home</a>
+        <!-- Footer -->
+        <footer class="text-center mt-4">
+            <p>&copy; 2024 TradingView Application. All Rights Reserved.</p>
+        </footer>
     </div>
 
     <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script>
+        // Dark/Light Mode Toggle
+        document.getElementById('toggleMode').addEventListener('click', () => {
+            document.body.classList.toggle('dark-mode');
+            const modeIcon = document.getElementById('mode-icon');
+            modeIcon.classList.toggle('bi-sun');
+            modeIcon.classList.toggle('bi-moon');
+
+            // Change button's background color
+            const toggleButton = document.getElementById('toggleMode');
+            toggleButton.classList.toggle('btn-light');
+            toggleButton.classList.toggle('btn-dark');
+        });
+        // Sidebar Resizing Logic
+        const resizeHandle = document.querySelector('.resize-handle');
+        const sidebar = document.querySelector('.sidebar');
+        const content = document.querySelector('.content');
+
+        let isResizing = false;
+
+        resizeHandle.addEventListener('mousedown', (event) => {
+            isResizing = true;
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mouseup', handleMouseUp);
+        });
+
+        function handleMouseMove(event) {
+            if (!isResizing) return;
+
+            const newWidth = event.clientX; // Get the mouse position
+            const minWidth = 150; // Minimum width for the sidebar
+            const maxWidth = 250; // Maximum width for the sidebar
+
+            // Update the sidebar width and content margin
+            if (newWidth >= minWidth && newWidth <= maxWidth) {
+                sidebar.style.width = `${newWidth}px`; // Set the new sidebar width
+                content.style.marginLeft = `${newWidth}px`; // Adjust content margin
+            }
+        }
+
+        function handleMouseUp() {
+            isResizing = false;
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', handleMouseUp);
+        }
+    </script>
 </body>
 </html>

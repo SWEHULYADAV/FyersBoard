@@ -12,6 +12,20 @@
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
     
     <style>
+        body {
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .dark-mode {
+            background-color: #121212;
+            color: #ffffff;
+        }
+        .sidebar {
+            background-color: #ffffff;
+            transition: background-color 0.3s;
+        }
+        .dark-mode .sidebar {
+            background-color: #1e1e1e;
+        }
         .hidden {
             display: none;
         }
@@ -23,6 +37,26 @@
             font-size: 24px;
             color: #000;
         }
+        table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border: 1px solid #dee2e6;
+        }
+        .dark-mode table {
+            background-color: #1e1e1e;
+            color: #ffffff;
+        }
+        .dark-mode th {
+            background-color: #333;
+        }
+        .dark-mode td {
+            background-color: #222;
+        }
     </style>
 </head>
 
@@ -32,14 +66,17 @@
     <div class="sidebar">
         <h3>RAM YADAV</h3>
         <ul>
-            <li><a href="/"><i class="fas fa-chart-line"></i>&nbsp;Live Data</a></li>
+            <li><a href="/index"><i class="fas fa-chart-line"></i>&nbsp;Live Data</a></li>
             <li><a href="/historicalData"><i class="fas fa-clock"></i>&nbsp;Historical Data</a></li>
             <li><a href="#" onclick="showSection('placeOrder')"><i class="fas fa-cogs"></i>&nbsp;Place Order</a></li>
             <li><a href="#"><i class="fas fa-chart-bar"></i>&nbsp;Dashboards</a></li>
             <li><a href="#"><i class="fas fa-file-alt"></i>&nbsp;Index</a></li>
             <li><a href="#"><i class="fas fa-user-cog"></i>&nbsp;Admin</a></li>
-            <button onclick="logout()" class="btn btn-danger">Logout</button>
+            <form action="{{ url_for('logout') }}" method="POST" style="display:inline;">
+                <button type="submit" class="btn btn-danger">Logout</button>
+            </form> 
         </ul>    
+        <div class="resize-handle"></div> <!-- Resize handle -->
     </div>
 
     <!-- Dark/Light Mode Toggle Button -->
@@ -48,7 +85,7 @@
     </button>
 
     <div class="content">
-        <div class="container mx-auto mt-8">
+        <div class="container mx-auto mt-4">
             <h1 class="text-3xl text-center font-bold mb-4">Stock Data Viewer</h1>
 
             <!-- Stock Selection and Live Data Fetching -->
@@ -67,7 +104,7 @@
 
             <!-- Chart Control Buttons -->
             <div class="flex justify-center mb-4">
-                <button onclick="addChartPane()" class="btn" style="background-color: #007bff; color: white;">Add Chart Pane</button>
+                <button onclick="addChartPane()" class="btn btn-primary">Add Chart Pane</button>
                 <button onclick="removeChartPane()" class="btn btn-danger">Remove Chart Pane</button>
                 <button class="btn btn-primary" onclick="showSection('placeOrder')">Place Order</button>
             </div>
@@ -91,8 +128,6 @@
 
             <!-- Order Management Section -->
             <div class="mt-5">
-                
-
                 <!-- Flash Messages -->
                 {% with messages = get_flashed_messages(with_categories=true) %}
                     {% if messages %}
@@ -106,7 +141,6 @@
 
                 <div id="placeOrder" class="hidden">
                     <h2 class="text-center">Order Management System</h2>
-                    <h2>Place Order</h2>
                     <form action="/place_order" method="POST">
                         <div class="form-group">
                             <label for="symbol">Symbol:</label>
@@ -283,19 +317,47 @@
             toggleButton.classList.toggle('btn-dark');
         });
 
-        // Logout Functionality
-        function logout() {
-            // Clear session data if needed
-            window.location.href = 'login.html'; 
-        }
-
         // Show Order Management Section
         function showSection(section) {
-            const sections = ['placeOrder', 'otherContent']; // Add other sections here if needed
+            const sections = ['placeOrder']; // Add other sections here if needed
             sections.forEach((sec) => {
                 document.getElementById(sec).style.display = sec === section ? 'block' : 'none';
             });
         }
+
+        // Sidebar Resizing Logic
+        const resizeHandle = document.querySelector('.resize-handle');
+        const sidebar = document.querySelector('.sidebar');
+        const content = document.querySelector('.content');
+
+        let isResizing = false;
+
+        resizeHandle.addEventListener('mousedown', (event) => {
+            isResizing = true;
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mouseup', handleMouseUp);
+        });
+
+        function handleMouseMove(event) {
+            if (!isResizing) return;
+
+            const newWidth = event.clientX; // Get the mouse position
+            const minWidth = 150; // Minimum width for the sidebar
+            const maxWidth = 250; // Maximum width for the sidebar
+
+            // Update the sidebar width and content margin
+            if (newWidth >= minWidth && newWidth <= maxWidth) {
+                sidebar.style.width = `${newWidth}px`; // Set the new sidebar width
+                content.style.marginLeft = `${newWidth}px`; // Adjust content margin
+            }
+        }
+
+        function handleMouseUp() {
+            isResizing = false;
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', handleMouseUp);
+        }
+
     </script>
 </body>
 </html>

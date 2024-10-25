@@ -36,15 +36,18 @@
     <div class="sidebar">
         <h3>RAM YADAV</h3>
         <ul>
-            <li><a href="/"><i class="fas fa-chart-line"></i>&nbsp;Live Data</a></li>
+            <li><a href="/index"><i class="fas fa-chart-line"></i>&nbsp;Live Data</a></li>
             <li><a href="/historicalData"><i class="fas fa-clock"></i>&nbsp;Historical Data</a></li>
             <li><a href="/orderStatus"><i class="fas fa-th-large"></i>&nbsp;Manage Orders</a></li>
             <li><a href="#"><i class="fas fa-cogs"></i>&nbsp;Components</a></li>
             <li><a href="#"><i class="fas fa-chart-bar"></i>&nbsp;Dashboards</a></li>
             <li><a href="#"><i class="fas fa-file-alt"></i>&nbsp;Index</a></li>
             <li><a href="#"><i class="fas fa-user-cog"></i>&nbsp;Admin</a></li>
-            <button onclick="logout()" class="btn btn-danger">Logout</button>
+            <form action="{{ url_for('logout') }}" method="POST" style="display:inline;">
+                <button type="submit" class="btn btn-danger">Logout</button>
+            </form> 
         </ul>  
+        <div class="resize-handle"></div>
     </div>
 
     <!-- Dark/Light Mode Toggle Button -->
@@ -243,11 +246,38 @@
                 toggleButton.style.opacity = window.scrollY > 100 ? '0' : '1';
             });
         });
-    
-        // Logout Functionality
-        function logout() {
-            window.location.href = 'login.html'; // Update with your login page URL
-        }
+        const resizeHandle = document.querySelector('.resize-handle');
+const sidebar = document.querySelector('.sidebar');
+const content = document.querySelector('.content');
+
+let isResizing = false;
+
+resizeHandle.addEventListener('mousedown', (event) => {
+    isResizing = true;
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+});
+
+function handleMouseMove(event) {
+    if (!isResizing) return;
+
+    const newWidth = event.clientX; // Get the mouse position
+    const minWidth = 150; // Minimum width for the sidebar
+    const maxWidth = 250; // Maximum width for the sidebar
+
+    // Update the sidebar width and content margin
+    if (newWidth >= minWidth && newWidth <= maxWidth) {
+        sidebar.style.width = `${newWidth}px`; // Set the new sidebar width
+        content.style.marginLeft = `${newWidth}px`; // Adjust content margin
+    }
+}
+
+function handleMouseUp() {
+    isResizing = false;
+    document.removeEventListener('mousemove', handleMouseMove);
+    document.removeEventListener('mouseup', handleMouseUp);
+}
+
     </script>
     
 </body>
