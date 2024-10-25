@@ -1,0 +1,189 @@
+body {
+    font-family: 'Arial', sans-serif;
+    background-color: #f8f9fa;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+body.dark-mode {
+    background-color: #2b3a3f;
+    color: #e0e0e0;
+}
+
+/* Sidebar Styles */
+.sidebar {
+    height: 100vh;
+    width: 250px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: #ffffff;
+    padding: 20px;
+    border-right: 1px solid #e3e3e3;
+    transition: background-color 0.3s;
+}
+
+body.dark-mode .sidebar {
+    background-color: #1e1e1e;
+}
+
+.sidebar ul {
+    list-style: none;
+    padding: 0;
+}
+
+.sidebar ul li {
+    margin: 15px 0;
+}
+
+.sidebar ul li a {
+    color: #333;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    border-radius: 5px;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+body.dark-mode .sidebar ul li a {
+    color: #e0e0e0;
+}
+
+.sidebar ul li a:hover {
+    background-color: #91beee;
+}
+
+body.dark-mode .sidebar ul li a:hover {
+    background-color: #3a3a3a;
+}
+
+.content {
+    margin-left: 270px;
+    padding: 20px;
+    transition: margin-left 0.3s;
+}
+
+/* Chart styles */
+.chart-container {
+    margin-top: 30px;
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0px 5px 10px rgba(0, 0, 0, 0.1);
+    transition: background-color 0.3s;
+}
+
+body.dark-mode .chart-container {
+    background-color: #2a2a2a;
+}
+
+/* Button styles */
+.btn-primary {
+    background-color: #4caf50; /* MongoDB Green */
+    border-color: #4caf50;
+    color: #ffffff;
+    transition: background-color 0.3s;
+}
+
+.btn-primary:hover {
+    background-color: #388e3c;
+}
+
+.btn-light {
+    background-color: #ffffff;
+    color: #333;
+    border: 1px solid #e3e3e3;
+}
+
+.btn-light:hover {
+    background-color: #f1f1f1;
+}
+
+.btn-dark {
+    background-color: #343a40;
+    color: #ffffff;
+}
+
+.btn-dark:hover {
+    background-color: #495057;
+}
+
+#loading {
+    display: none;
+    margin-top: 10px;
+}
+
+/* Positioning the toggle button */
+#toggleMode {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1000;
+    transition: opacity 0.3s;
+}
+
+/* Footer Styles */
+footer {
+    background-color: #f8f9fa;
+    padding: 5px;
+    text-align: center;
+    border-top: 1px solid #e3e3e3;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    transition: background-color 0.3s;
+    z-index: 1000;
+}
+
+body {
+    padding-bottom: 80px;
+}
+
+
+body.dark-mode footer {
+    background-color: #1e1e1e;
+    color: #e0e0e0;
+}
+
+/* Button styles */
+.btn {
+    border-radius: 5px; /* Consistent rounded corners */
+    padding: 10px 15px; /* Consistent padding */
+    font-size: 16px; /* Adjust font size */
+    transition: background-color 0.3s, transform 0.2s; /* Add transform for hover effect */
+    box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1); /* Subtle shadow */
+}
+
+.btn-primary {
+    background-color: #4caf50; /* MongoDB Green */
+    border: none; /* Remove border */
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    background-color: #388e3c;
+    transform: translateY(-2px); /* Lift effect */
+}
+
+.btn-light {
+    background-color: #ffffff;
+    color: #333;
+    border: 1px solid #e3e3e3;
+}
+
+.btn-light:hover {
+    background-color: #f1f1f1;
+    transform: translateY(-2px);
+}
+
+.btn-dark {
+    background-color: #343a40;
+    color: #ffffff;
+    border: none; /* Remove border */
+}
+
+.btn-dark:hover {
+    background-color: #495057;
+    transform: translateY(-2px);
+}

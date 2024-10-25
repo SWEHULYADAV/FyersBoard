@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Data</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+</head>
+<body>
+    <div class="container mt-5">
+        <h1 class="text-center">Order Data</h1>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="mb-4">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <h2>Active Order Book (Total Orders: {{ order_df.shape[0] }})</h2>
+        <div class="table-responsive">
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Symbol</th>
+                        <th>Price</th>
+                        <th>Qty</th>
+                        <th>Side</th>
+                        <th>Order Time</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for index, row in order_df.iterrows() %}
+                    <tr>
+                        <td>{{ row.id }}</td>
+                        <td>{{ row.symbol }}</td>
+                        <td>{{ row.price }}</td>
+                        <td>{{ row.qty }}</td>
+                        <td>{{ 'Buy' if row.side == 1 else 'Sell' }}</td>
+                        <td>{{ row.order_time }}</td>
+                        <td>
+                            <!-- Form to modify the order -->
+                            <form action="{{ url_for('modify_order') }}" method="POST" style="display:inline;">
+                                <input type="hidden" name="orderId" value="{{ row.id }}">
+                                <input type="number" name="limitPrice" placeholder="New Price" required>
+                                <input type="number" name="qty" placeholder="New Qty" required>
+                                <input type="hidden" name="type" value="1">  <!-- Adjust as needed -->
+                                <button type="submit" class="btn btn-warning btn-sm">Modify Order</button>
+                            </form>
+                            <!-- Form to cancel the order -->
+                            <form action="{{ url_for('cancel_order') }}" method="POST" style="display:inline;">
+                                <input type="hidden" name="orderId" value="{{ row.id }}">
+                                <input type="hidden" name="symbol" value="{{ row.symbol }}">
+                                <input type="hidden" name="price" value="{{ row.price }}">
+                                <input type="hidden" name="qty" value="{{ row.qty }}">
+                                <button type="submit" class="btn btn-danger btn-sm">Cancel Order</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <h2>Canceled Orders (Total Canceled: {{ canceled_orders.shape[0] }})</h2>
+        <div class="table-responsive">
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Symbol</th>
+                        <th>Price</th>
+                        <th>Qty</th>
+                        <th>Side</th>
+                        <th>Cancellation Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for index, row in canceled_orders.iterrows() %}
+                    <tr>
+                        <td>{{ row.id }}</td>
+                        <td>{{ row.symbol }}</td>
+                        <td>{{ row.price }}</td>
+                        <td>{{ row.qty }}</td>
+                        <td>{{ 'Buy' if row.side == 1 else 'Sell' }}</td>
+                        <td>{{ row.cancellation_time }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <a href="{{ url_for('index') }}" class="btn btn-secondary mt-3">Back to Home</a>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+</body>
+</html>

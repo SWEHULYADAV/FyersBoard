@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Data Viewer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@3.6.0/dist/lightweight-charts.standalone.production.js"></script>
+    <script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
+    
+    <style>
+        .hidden {
+            display: none;
+        }
+        .watermark {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            opacity: 0.5;
+            font-size: 24px;
+            color: #000;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Sidebar Navigation -->
+    <div class="sidebar">
+        <h3>RAM YADAV</h3>
+        <ul>
+            <li><a href="/"><i class="fas fa-chart-line"></i>&nbsp;Live Data</a></li>
+            <li><a href="/historicalData"><i class="fas fa-clock"></i>&nbsp;Historical Data</a></li>
+            <li><a href="#" onclick="showSection('placeOrder')"><i class="fas fa-cogs"></i>&nbsp;Place Order</a></li>
+            <li><a href="#"><i class="fas fa-chart-bar"></i>&nbsp;Dashboards</a></li>
+            <li><a href="#"><i class="fas fa-file-alt"></i>&nbsp;Index</a></li>
+            <li><a href="#"><i class="fas fa-user-cog"></i>&nbsp;Admin</a></li>
+            <button onclick="logout()" class="btn btn-danger">Logout</button>
+        </ul>    
+    </div>
+
+    <!-- Dark/Light Mode Toggle Button -->
+    <button id="toggleMode" class="btn btn-light">
+        <i class="bi bi-sun" id="mode-icon"></i>
+    </button>
+
+    <div class="content">
+        <div class="container mx-auto mt-8">
+            <h1 class="text-3xl text-center font-bold mb-4">Stock Data Viewer</h1>
+
+            <!-- Stock Selection and Live Data Fetching -->
+            <div class="flex justify-center mb-4">
+                <select id="stockSymbol" class="border border-gray-300 p-2 rounded-l-md w-1/3" onchange="updateOrderSymbol()">
+                    <option value="">Select Stock Symbol</option>
+                    <option value="MCX:SILVER24DECFUT">MCX:SILVER24DECFUT</option>
+                    <option value="MCX:GOLD24DECFUT">MCX:GOLD24DECFUT</option>
+                    <option value="NSE:SBIN-EQ">NSE:SBIN-EQ</option>
+                    <option value="NSE:TATAMOTORS-EQ">NSE:TATAMOTORS-EQ</option>
+                    <option value="NSE:ONGC-EQ">NSE:ONGC-EQ</option>
+                    <option value="NSE:INFY-EQ">NSE:INFY-EQ</option>
+                </select>
+                <button onclick="fetchLiveData()" class="btn btn-primary">Fetch Live Data</button>
+            </div>
+
+            <!-- Chart Control Buttons -->
+            <div class="flex justify-center mb-4">
+                <button onclick="addChartPane()" class="btn" style="background-color: #007bff; color: white;">Add Chart Pane</button>
+                <button onclick="removeChartPane()" class="btn btn-danger">Remove Chart Pane</button>
+                <button class="btn btn-primary" onclick="showSection('placeOrder')">Place Order</button>
+            </div>
+
+            <!-- Chart Container -->
+            <div id="chartContainer" class="chart-container">
+                <div id="charts" style="position: relative;"></div>
+            </div>
+
+            <!-- Timeframe Selection -->
+            <div class="flex justify-center mt-4">
+                <label for="timeframe" class="mr-2">Timeframe:</label>
+                <select id="timeframe" class="border border-gray-300 p-2 rounded-md" onchange="fetchLiveData()">
+                    <option value="1min">1 Minute</option>
+                    <option value="5min">5 Minutes</option>
+                    <option value="30min">30 Minutes</option>
+                    <option value="1h">1 Hour</option>
+                    <option value="1d">1 Day</option>
+                </select>
+            </div>
+
+            <!-- Order Management Section -->
+            <div class="mt-5">
+                
+
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="mb-4">
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }}">{{ message }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <div id="placeOrder" class="hidden">
+                    <h2 class="text-center">Order Management System</h2>
+                    <h2>Place Order</h2>
+                    <form action="/place_order" method="POST">
+                        <div class="form-group">
+                            <label for="symbol">Symbol:</label>
+                            <input type="text" class="form-control" name="symbol" id="orderSymbol" placeholder="Symbol will be auto-filled" required readonly>
+                        </div>
+                        <div class="form-group">
+                            <label for="qty">Quantity:</label>
+                            <input type="number" class="form-control" name="qty" placeholder="Enter quantity" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="type">Order Type:</label>
+                            <select class="form-control" name="type" required>
+                                <option value="1">Limit</option>
+                                <option value="2">Market</option>
+                                <option value="3">Stop</option>
+                                <option value="4">Stoplimit</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="side">Side:</label>
+                            <select class="form-control" name="side" required>
+                                <option value="1">Buy</option>
+                                <option value="-1">Sell</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="productType">Product Type:</label>
+                            <select class="form-control" name="productType" required>
+                                <option value="CNC">CNC</option>
+                                <option value="INTRADAY">INTRADAY</option>
+                                <option value="MARGIN">MARGIN</option>
+                                <option value="CO">CO</option>
+                                <option value="BO">BO</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="limitPrice">Limit Price:</label>
+                            <input type="number" class="form-control" name="limitPrice" placeholder="Enter limit price (0 for Market orders)" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="stopPrice">Stop Price:</label>
+                            <input type="number" class="form-control" name="stopPrice" placeholder="Enter stop price (0 if not applicable)">
+                        </div>
+                        <div class="form-group">
+                            <label for="validity">Validity:</label>
+                            <select class="form-control" name="validity" required>
+                                <option value="DAY">DAY</option>
+                                <option value="IOC">IOC</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="disclosedQty">Disclosed Quantity:</label>
+                            <input type="number" class="form-control" name="disclosedQty" placeholder="Enter disclosed quantity (0 if not applicable)">
+                        </div>
+                        <div class="form-group">
+                            <label for="offlineOrder">Offline Order:</label>
+                            <select class="form-control" name="offlineOrder" required>
+                                <option value="True">Yes</option>
+                                <option value="False">No</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="orderTag">Order Tag:</label>
+                            <input type="text" class="form-control" name="orderTag" placeholder="Enter order tag (optional)">
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">Submit Order</button>
+                        <a href="/fetch_orders" class="btn btn-info">Fetch Order Data</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io('http://127.0.0.1:5000');
+        let chartCount = 0;
+        const charts = [];
+
+        function createChart(containerId) {
+            return LightweightCharts.createChart(document.getElementById(containerId), {
+                layout: { backgroundColor: '#FFFFFF', textColor: '#000000' },
+                grid: { vertLines: { color: '#E0E0E0' }, horzLines: { color: '#E0E0E0' } },
+                crossHair: { mode: LightweightCharts.CrosshairMode.Normal },
+            });
+        }
+
+        function addChartPane() {
+            if (chartCount >= 3) {
+                alert("You can only open a maximum of 3 chart panes.");
+                return;
+            }
+        
+            chartCount++;
+            const chartId = `chart${chartCount}`;
+            const chartDiv = document.createElement('div');
+            chartDiv.id = chartId;
+            chartDiv.style.position = 'relative';  // Set position to relative for watermark
+            chartDiv.style.height = '300px';
+            document.getElementById('charts').appendChild(chartDiv);
+        
+            const chart = createChart(chartId);
+            charts.push({ chart, candleSeries: null });
+        }
+
+        function removeChartPane() {
+            if (chartCount > 0) {
+                const lastChartId = `chart${chartCount}`;
+                const lastChartDiv = document.getElementById(lastChartId);
+                lastChartDiv.remove();
+                charts.pop();
+                chartCount--;
+            } else {
+                alert("At least one pane must remain.");
+            }
+        }
+
+        function fetchLiveData() {
+            const symbol = document.getElementById('stockSymbol').value;
+            const timeframe = document.getElementById('timeframe').value;
+            if (!symbol) {
+                alert('Please select a stock symbol.');
+                return;
+            }
+            socket.emit('search', { symbol, timeframe });
+        }
+
+        socket.on('new_data', function(data) {
+            if (!data || !Array.isArray(data)) {
+                charts.forEach(({ candleSeries }) => candleSeries && candleSeries.setData([]));
+                return;
+            }
+
+            // Loop through each chart and set data
+            data.forEach((record, index) => {
+                const { chart } = charts[index];
+                if (!charts[index].candleSeries) {
+                    const newCandleSeries = chart.addCandlestickSeries({
+                        upColor: '#26a69a',
+                        downColor: '#ef5350',
+                        borderUpColor: '#26a69a',
+                        borderDownColor: '#ef5350',
+                        wickUpColor: '#26a69a',
+                        wickDownColor: '#ef5350',
+                    });
+                    charts[index].candleSeries = newCandleSeries;
+                }
+                const candleSeries = charts[index].candleSeries;
+                candleSeries.setData(data.map(record => ({
+                    time: new Date(record.time).getTime() / 1000,
+                    open: record.open,
+                    high: record.high,
+                    low: record.low,
+                    close: record.close,
+                })));
+            });
+        });
+
+        // Update order symbol when stock symbol is selected
+        function updateOrderSymbol() {
+            const selectedSymbol = document.getElementById('stockSymbol').value;
+            document.getElementById('orderSymbol').value = selectedSymbol;
+        }
+
+        // Dark/Light Mode Toggle
+        document.getElementById('toggleMode').addEventListener('click', () => {
+            document.body.classList.toggle('dark-mode');
+            const modeIcon = document.getElementById('mode-icon');
+            modeIcon.classList.toggle('bi-sun');
+            modeIcon.classList.toggle('bi-moon');
+
+            // Change button's background color
+            const toggleButton = document.getElementById('toggleMode');
+            toggleButton.classList.toggle('btn-light');
+            toggleButton.classList.toggle('btn-dark');
+        });
+
+        // Logout Functionality
+        function logout() {
+            // Clear session data if needed
+            window.location.href = 'login.html'; 
+        }
+
+        // Show Order Management Section
+        function showSection(section) {
+            const sections = ['placeOrder', 'otherContent']; // Add other sections here if needed
+            sections.forEach((sec) => {
+                document.getElementById(sec).style.display = sec === section ? 'block' : 'none';
+            });
+        }
+    </script>
+</body>
+</html>
