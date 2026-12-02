@@ -54,8 +54,8 @@ class User(db.Model):
 # Create the database and add the admin user if it doesn't exist
 with app.app_context():
     db.create_all()
-    if not User.query.filter_by(email='admin@gmail.com').first():
-        admin = User(email='admin@gmail.com', password=generate_password_hash('RAM123'))
+    if not User.query.filter_by(email='admin@example.com').first():
+        admin = User(email='admin@example.com', password=generate_password_hash('change-me'))
         db.session.add(admin)
         db.session.commit()
 
