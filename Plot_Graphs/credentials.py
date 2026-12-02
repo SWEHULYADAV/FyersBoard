@@ -1,4 +1,4 @@
-#AppName: "RahulTesting"
+#AppName: "MyApp"
 APP_ID="YOUR_APP_ID"
 APP_TYPE="100"
 SECRET_KEY="YOUR_SECRET_KEY"
