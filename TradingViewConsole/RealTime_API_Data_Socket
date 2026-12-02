@@ -10,7 +10,7 @@ with open('access.txt', 'r') as a:
     access_token = a.read().strip()
 
 # Define client ID and symbol
-client_id = 'Q8FQ0ZSO8Z-100'
+client_id = 'YOUR_CLIENT_ID'
 symbol_name = "MCX:GOLD24DECFUT"
 
 # Create a DataFrame to store OHLC data
