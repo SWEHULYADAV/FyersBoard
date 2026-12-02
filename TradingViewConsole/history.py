@@ -12,7 +12,7 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 with open('access.txt', 'r') as a:
     access_token = a.read().strip()
 
-client_id = 'Q8FQ0ZSO8Z-100'
+client_id = 'YOUR_CLIENT_ID'
 fyers = fyersModel.FyersModel(client_id=client_id, is_async=False, token=access_token, log_path="")
 
 MAX_DAYS = 60
